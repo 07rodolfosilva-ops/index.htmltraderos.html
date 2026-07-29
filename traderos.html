@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>TraderOS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080D;
+  --bg-elev:#0F0F17;
+  --surface:#15151F;
+  --surface-2:#1B1B27;
+  --stroke:#24242F;
+  --purple:#8B5CF6;
+  --purple-2:#A78BFA;
+  --purple-deep:#5B21B6;
+  --purple-glow: rgba(139,92,246,0.45);
+  --white:#F4F4F7;
+  --muted:#8B8B9C;
+  --muted-2:#5C5C6B;
+  --green:#2ED883;
+  --red:#F14F5A;
+  --amber:#F5B942;
+  --font-display:'Space Grotesk', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%; background:#000;}
+body{
+  font-family:var(--font-body);
+  color:var(--white);
+  display:flex; align-items:center; justify-content:center;
+  min-height:100vh;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(91,33,182,0.18), transparent 55%),
+    #000;
+  -webkit-font-smoothing:antialiased;
+}
+::-webkit-scrollbar{width:0px; height:0px;}
+
+/* ---------- PHONE FRAME ---------- */
+.phone{
+  position:relative;
+  width:390px; height:844px;
+  background:#000;
+  border-radius:52px;
+  padding:14px;
+  box-shadow:
+    0 0 0 2px #2a2a35,
+    0 40px 80px -20px rgba(0,0,0,0.9),
+    0 0 120px -30px var(--purple-glow);
+}
+.screen-wrap{
+  position:relative;
+  width:100%; height:100%;
+  background:var(--bg);
+  border-radius:38px;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.notch{
+  position:absolute; top:0; left:50%; transform:translateX(-50%);
+  width:120px; height:28px; background:#000; border-radius:0 0 18px 18px;
+  z-index:50;
+}
+.statusbar{
+  height:46px; flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:0 26px; font-family:var(--font-mono); font-size:13px; color:var(--white); z-index:40;
+}
+.statusbar .icons{display:flex; gap:5px; align-items:center; opacity:0.9;}
+
+/* ---------- LAYOUT HELPERS ---------- */
+.screen{
+  position:absolute; inset:0; display:none; flex-direction:column;
+  background:var(--bg);
+}
+.screen.active{display:flex;}
+.content{
+  flex:1; overflow-y:auto; padding:18px 20px 100px 20px;
+}
+.topbar{
+  flex:0 0 auto; padding:2px 20px 14px 20px; display:flex; align-items:center; justify-content:space-between;
+}
+.topbar h1{font-family:var(--font-display); font-size:21px; font-weight:600; letter-spacing:-0.2px;}
+.eyebrow{font-family:var(--font-mono); font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--purple-2); font-weight:500;}
+
+.avatar-btn{
+  width:36px; height:36px; border-radius:50%; background:var(--surface-2);
+  border:1px solid var(--stroke); display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-weight:600; font-size:13px; color:var(--purple-2);
+  cursor:pointer;
+}
+
+/* ---------- BOTTOM NAV ---------- */
+.bottomnav{
+  position:absolute; left:14px; right:14px; bottom:14px; height:64px;
+  background:rgba(21,21,31,0.85); backdrop-filter:blur(18px);
+  border:1px solid var(--stroke); border-radius:22px;
+  display:flex; align-items:center; justify-content:space-around;
+  z-index:60;
+}
+.navitem{
+  display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer;
+  color:var(--muted-2); font-size:9.5px; font-family:var(--font-mono); letter-spacing:0.3px;
+  transition:color .2s ease; padding:6px 8px;
+}
+.navitem svg{width:20px; height:20px; stroke:var(--muted-2); transition:stroke .2s ease, filter .2s ease;}
+.navitem.on{color:var(--purple-2);}
+.navitem.on svg{stroke:var(--purple-2); filter:drop-shadow(0 0 6px var(--purple-glow));}
+
+/* ---------- CARDS ---------- */
+.card{
+  background:linear-gradient(180deg, var(--surface), var(--bg-elev));
+  border:1px solid var(--stroke); border-radius:18px; padding:16px;
+}
+.card + .card{margin-top:12px;}
+.section-title{
+  font-family:var(--font-display); font-size:14px; font-weight:600; color:var(--white);
+  margin:22px 0 10px 0; display:flex; align-items:center; justify-content:space-between;
+}
+.section-title span.more{font-family:var(--font-mono); font-size:10.5px; color:var(--muted); font-weight:400; text-transform:uppercase; letter-spacing:0.5px;}
+
+.pill{
+  display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px;
+  font-family:var(--font-mono); font-size:10.5px; font-weight:500; letter-spacing:0.3px;
+}
+.pill.green{background:rgba(46,216,131,0.12); color:var(--green);}
+.pill.red{background:rgba(241,79,90,0.12); color:var(--red);}
+.pill.purple{background:rgba(139,92,246,0.14); color:var(--purple-2);}
+.pill.amber{background:rgba(245,185,66,0.12); color:var(--amber);}
+
+.num{font-family:var(--font-mono); font-weight:600;}
+.mono{font-family:var(--font-mono);}
+
+button.btn{
+  font-family:var(--font-body); font-weight:600; font-size:14.5px;
+  border-radius:14px; border:none; cursor:pointer; padding:15px; width:100%;
+  transition:transform .15s ease, filter .15s ease;
+}
+button.btn:active{transform:scale(0.97);}
+.btn-primary{
+  background:linear-gradient(135deg, var(--purple), #6D28D9);
+  color:#fff; box-shadow:0 8px 24px -8px var(--purple-glow);
+}
+.btn-ghost{
+  background:var(--surface-2); color:var(--white); border:1px solid var(--stroke);
+}
+.btn-outline{
+  background:transparent; color:var(--white); border:1px solid var(--stroke);
+}
+
+input, select, textarea{
+  width:100%; background:var(--surface-2); border:1px solid var(--stroke); color:var(--white);
+  font-family:var(--font-body); font-size:14px; padding:12px 13px; border-radius:12px; outline:none;
+}
+input:focus, select:focus, textarea:focus{border-color:var(--purple);}
+label.field-label{font-size:11.5px; color:var(--muted); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; display:block;}
+.field{margin-bottom:14px;}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+/* ---------- SPLASH ---------- */
+#screen-splash{align-items:center; justify-content:center; text-align:center; position:relative;}
+.splash-glow{
+  position:absolute; width:340px; height:340px; border-radius:50%;
+  background:radial-gradient(circle, var(--purple-glow), transparent 70%);
+  filter:blur(10px); animation:pulseGlow 3.5s ease-in-out infinite;
+}
+@keyframes pulseGlow{0%,100%{opacity:.55; transform:scale(1);} 50%{opacity:.9; transform:scale(1.12);}}
+.splash-logo{font-family:var(--font-display); font-size:40px; font-weight:700; letter-spacing:-1px; z-index:2;}
+.splash-logo span{color:var(--purple-2);}
+.splash-sub{font-family:var(--font-mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-top:8px; z-index:2;}
+.splash-tag{font-family:var(--font-body); font-size:14px; color:var(--muted); margin-top:36px; max-width:260px; line-height:1.5; z-index:2;}
+.splash-tap{position:absolute; bottom:60px; font-family:var(--font-mono); font-size:10.5px; color:var(--muted-2); letter-spacing:1px; text-transform:uppercase; z-index:2; animation:blink 1.8s infinite;}
+@keyframes blink{0%,100%{opacity:.4;} 50%{opacity:1;}}
+
+/* ---------- LOGIN ---------- */
+#screen-login .content{display:flex; flex-direction:column; justify-content:flex-end; height:100%; padding-bottom:40px;}
+.login-title{font-family:var(--font-display); font-size:26px; font-weight:700; margin-bottom:6px;}
+.login-sub{color:var(--muted); font-size:13.5px; margin-bottom:30px; line-height:1.5;}
+.divider{display:flex; align-items:center; gap:12px; margin:18px 0; color:var(--muted-2); font-family:var(--font-mono); font-size:10.5px; text-transform:uppercase;}
+.divider::before, .divider::after{content:''; flex:1; height:1px; background:var(--stroke);}
+.social-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.social-btn{display:flex; align-items:center; justify-content:center; gap:8px;}
+
+/* ---------- DASHBOARD ---------- */
+.level-badge{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px;
+  background:rgba(139,92,246,0.14); border:1px solid rgba(139,92,246,0.3); color:var(--purple-2);
+  font-family:var(--font-mono); font-size:11px; font-weight:500;
+}
+.balance-card{
+  background:radial-gradient(circle at 100% 0%, rgba(139,92,246,0.22), transparent 60%), linear-gradient(180deg,var(--surface),var(--bg-elev));
+  border:1px solid var(--stroke); border-radius:20px; padding:20px;
+}
+.balance-label{font-family:var(--font-mono); font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px;}
+.balance-value{font-family:var(--font-mono); font-size:32px; font-weight:600; margin-top:6px;}
+.stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px;}
+.stat-box{background:var(--surface-2); border-radius:14px; padding:11px 8px; text-align:center;}
+.stat-box .v{font-family:var(--font-mono); font-weight:600; font-size:15px;}
+.stat-box .l{font-size:9.5px; color:var(--muted); margin-top:3px; text-transform:uppercase; letter-spacing:.3px; font-family:var(--font-mono);}
+
+.quick-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;}
+.quick-card{
+  background:var(--surface); border:1px solid var(--stroke); border-radius:16px; padding:14px; cursor:pointer;
+  transition:border-color .2s;
+}
+.quick-card:active{border-color:var(--purple);}
+.quick-card .qi{width:30px; height:30px; border-radius:9px; background:rgba(139,92,246,0.14); display:flex; align-items:center; justify-content:center; margin-bottom:10px;}
+.quick-card .qi svg{width:16px; height:16px; stroke:var(--purple-2);}
+.quick-card .qt{font-weight:600; font-size:13px;}
+.quick-card .qs{font-size:11px; color:var(--muted); margin-top:2px;}
+
+/* trade list rows */
+.trade-row{
+  display:flex; align-items:center; justify-content:space-between; padding:13px 0;
+  border-bottom:1px solid var(--stroke);
+}
+.trade-row:last-child{border-bottom:none;}
+.trade-left{display:flex; align-items:center; gap:12px;}
+.trade-icon{width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:11px;}
+.trade-icon.win{background:rgba(46,216,131,0.12); color:var(--green);}
+.trade-icon.loss{background:rgba(241,79,90,0.12); color:var(--red);}
+.trade-name{font-weight:600; font-size:14px;}
+.trade-meta{font-size:11px; color:var(--muted); margin-top:2px; font-family:var(--font-mono);}
+.trade-result{font-family:var(--font-mono); font-weight:600; font-size:14px; text-align:right;}
+.trade-emo{text-align:right; font-size:15px;}
+
+/* ---------- FAB ---------- */
+.fab{
+  position:absolute; right:20px; bottom:92px; width:56px; height:56px; border-radius:18px;
+  background:linear-gradient(135deg, var(--purple), #6D28D9); display:flex; align-items:center; justify-content:center;
+  box-shadow:0 10px 26px -6px var(--purple-glow); z-index:55; cursor:pointer;
+}
+.fab svg{width:24px; height:24px; stroke:#fff;}
+
+/* ---------- MODAL (new trade) ---------- */
+.modal-overlay{
+  position:absolute; inset:0; background:rgba(0,0,0,0.6); z-index:80; display:none; flex-direction:column; justify-content:flex-end;
+}
+.modal-overlay.active{display:flex;}
+.modal-sheet{
+  background:var(--bg-elev); border-radius:26px 26px 0 0; border:1px solid var(--stroke); border-bottom:none;
+  padding:20px 20px 30px 20px; max-height:88%; overflow-y:auto;
+}
+.modal-handle{width:36px; height:4px; background:var(--stroke); border-radius:99px; margin:0 auto 16px auto;}
+.modal-title{font-family:var(--font-display); font-weight:600; font-size:18px; margin-bottom:16px;}
+.toggle-row{display:flex; gap:8px;}
+.toggle-opt{
+  flex:1; text-align:center; padding:10px; border-radius:12px; border:1px solid var(--stroke); background:var(--surface-2);
+  font-size:13px; font-weight:600; cursor:pointer; color:var(--muted);
+}
+.toggle-opt.sel{border-color:var(--purple); color:var(--purple-2); background:rgba(139,92,246,0.12);}
+.emo-row{display:flex; justify-content:space-between; margin-top:6px;}
+.emo-opt{font-size:24px; cursor:pointer; opacity:0.4; transition:opacity .15s; padding:6px;}
+.emo-opt.sel{opacity:1;}
+
+/* ---------- CHARTS ---------- */
+.chart-card{padding:16px;}
+.chart-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;}
+.chart-head h3{font-family:var(--font-display); font-size:14px; font-weight:600;}
+.chart-head .sub{font-size:10.5px; color:var(--muted); font-family:var(--font-mono); text-transform:uppercase;}
+
+.heatgrid{display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-top:10px;}
+.heatcell{aspect-ratio:1; border-radius:5px;}
+
+.barrow{display:flex; align-items:center; gap:10px; margin-top:10px;}
+.barrow .lbl{width:52px; font-family:var(--font-mono); font-size:10.5px; color:var(--muted); flex:0 0 auto;}
+.bartrack{flex:1; height:9px; background:var(--surface-2); border-radius:99px; overflow:hidden;}
+.barfill{height:100%; border-radius:99px;}
+.barrow .val{width:44px; text-align:right; font-family:var(--font-mono); font-size:11px; flex:0 0 auto;}
+
+/* ---------- COACH ---------- */
+.coach-avatar{
+  width:64px; height:64px; border-radius:20px; margin:0 auto;
+  background:radial-gradient(circle at 30% 30%, var(--purple-2), var(--purple-deep));
+  display:flex; align-items:center; justify-content:center; box-shadow:0 0 40px -6px var(--purple-glow);
+  animation:breathe 3s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{box-shadow:0 0 30px -8px var(--purple-glow);} 50%{box-shadow:0 0 50px -4px var(--purple-glow);}}
+.coach-avatar svg{width:30px; height:30px; stroke:#fff;}
+.coach-msg{
+  background:var(--surface); border:1px solid var(--stroke); border-radius:16px 16px 16px 4px; padding:13px 14px;
+  font-size:13.5px; line-height:1.55; margin-bottom:10px; max-width:88%;
+}
+.coach-msg b{color:var(--purple-2);}
+.coach-input-bar{
+  position:absolute; left:14px; right:14px; bottom:14px; background:var(--surface-2); border:1px solid var(--stroke);
+  border-radius:18px; padding:10px 10px 10px 16px; display:flex; align-items:center; gap:10px; z-index:60;
+}
+.coach-input-bar input{background:transparent; border:none; padding:4px;}
+.coach-send{width:36px; height:36px; border-radius:12px; background:var(--purple); display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+.coach-send svg{width:16px; height:16px; stroke:#fff;}
+
+/* ---------- RANKING ---------- */
+.podium{display:flex; align-items:flex-end; gap:8px; justify-content:center; margin:16px 0 6px 0;}
+.pod-col{flex:1; text-align:center;}
+.pod-avatar{width:46px; height:46px; border-radius:50%; margin:0 auto 8px auto; background:var(--surface-2); border:2px solid var(--stroke); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:600; font-size:15px;}
+.pod-col.first .pod-avatar{border-color:var(--amber); width:56px; height:56px; font-size:18px;}
+.pod-col.second .pod-avatar{border-color:#B7B7C4;}
+.pod-col.third .pod-avatar{border-color:#C87F4A;}
+.pod-bar{border-radius:10px 10px 0 0; margin-top:8px;}
+.pod-col.first .pod-bar{height:70px; background:linear-gradient(180deg, rgba(245,185,66,0.35), rgba(245,185,66,0.08));}
+.pod-col.second .pod-bar{height:50px; background:linear-gradient(180deg, rgba(183,183,196,0.3), rgba(183,183,196,0.06));}
+.pod-col.third .pod-bar{height:38px; background:linear-gradient(180deg, rgba(200,127,74,0.3), rgba(200,127,74,0.06));}
+.rank-tabs{display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;}
+.rank-tab{flex:0 0 auto; padding:7px 13px; border-radius:999px; background:var(--surface-2); border:1px solid var(--stroke); font-size:11.5px; font-family:var(--font-mono); color:var(--muted); white-space:nowrap; cursor:pointer;}
+.rank-tab.sel{background:rgba(139,92,246,0.15); border-color:var(--purple); color:var(--purple-2);}
+.rank-row{display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--stroke);}
+.rank-pos{width:22px; font-family:var(--font-mono); color:var(--muted); font-size:13px;}
+.rank-av{width:36px; height:36px; border-radius:50%; background:var(--surface-2); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:12px; font-weight:600;}
+
+/* ---------- COMMUNITY ---------- */
+.rooms-row{display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;}
+.room-chip{flex:0 0 auto; padding:8px 14px; border-radius:999px; background:var(--surface-2); border:1px solid var(--stroke); font-size:12px; font-weight:500; cursor:pointer;}
+.room-chip.sel{background:rgba(139,92,246,0.15); border-color:var(--purple); color:var(--purple-2);}
+.post-card{padding:0; overflow:hidden;}
+.post-head{display:flex; align-items:center; gap:10px; padding:13px 14px;}
+.post-av{width:32px; height:32px; border-radius:50%; background:var(--surface-2); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:11px; font-weight:600;}
+.post-name{font-size:13px; font-weight:600;}
+.post-time{font-size:10.5px; color:var(--muted); font-family:var(--font-mono);}
+.post-img{
+  height:150px; margin:0 14px; border-radius:12px;
+  background:
+    linear-gradient(180deg, transparent 60%, rgba(46,216,131,0.06)),
+    repeating-linear-gradient(100deg, rgba(139,92,246,0.10) 0 2px, transparent 2px 40px),
+    var(--bg-elev);
+  position:relative; border:1px solid var(--stroke);
+}
+.post-actions{display:flex; gap:18px; padding:12px 14px 14px 14px; align-items:center;}
+.post-actions .a{display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); font-family:var(--font-mono);}
+.post-actions svg{width:16px; height:16px; stroke:var(--muted);}
+.post-caption{padding:0 14px 14px 14px; font-size:12.5px; color:var(--white); line-height:1.5;}
+
+/* ---------- PROFILE ---------- */
+.profile-head{text-align:center; padding:10px 0 6px 0;}
+.profile-av{width:78px; height:78px; border-radius:50%; margin:0 auto 12px auto; background:linear-gradient(135deg, var(--purple), var(--purple-deep)); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:26px; font-weight:700; box-shadow:0 0 30px -8px var(--purple-glow);}
+.profile-name{font-family:var(--font-display); font-size:19px; font-weight:600;}
+.upgrade-card{
+  background:linear-gradient(135deg, rgba(139,92,246,0.18), rgba(91,33,182,0.06));
+  border:1px solid rgba(139,92,246,0.35); border-radius:18px; padding:18px; margin-top:16px;
+}
+.list-item{display:flex; align-items:center; justify-content:space-between; padding:14px 2px; border-bottom:1px solid var(--stroke); cursor:pointer;}
+.list-item:last-child{border-bottom:none;}
+.list-item .li-l{display:flex; align-items:center; gap:12px; font-size:14px; font-weight:500;}
+.list-item svg{width:17px; height:17px; stroke:var(--muted);}
+
+.rule-row{display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--stroke);}
+.rule-row:last-child{border-bottom:none;}
+.rule-label{font-size:13px; color:var(--muted);}
+.rule-value{font-family:var(--font-mono); font-weight:600; font-size:14px;}
+
+.alert-banner{
+  background:rgba(241,79,90,0.1); border:1px solid rgba(241,79,90,0.35); border-radius:14px; padding:12px 14px;
+  display:flex; gap:10px; align-items:flex-start; margin-top:14px;
+}
+.alert-banner svg{width:18px; height:18px; stroke:var(--red); flex:0 0 auto; margin-top:1px;}
+.alert-banner p{font-size:12.5px; color:var(--white); line-height:1.5;}
+.alert-banner b{color:var(--red);}
+
+.back-row{display:flex; align-items:center; gap:10px; cursor:pointer;}
+.back-row svg{width:18px; height:18px; stroke:var(--white);}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="screen-wrap" id="screenWrap">
+    <div class="notch"></div>
+
+    <!-- ============ SPLASH ============ -->
+    <div class="screen active" id="screen-splash" onclick="goto('login')">
+      <div class="splash-glow"></div>
+      <div class="splash-logo">Trader<span>OS</span></div>
+      <div class="splash-sub">Trader Operating System</div>
+      <div class="splash-tag">Domine seus dados. Controle suas emoções. Evolua como trader.</div>
+      <div class="splash-tap">toque para continuar</div>
+    </div>
+
+    <!-- ============ LOGIN ============ -->
+    <div class="screen" id="screen-login">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="content">
+        <div class="login-title">Bem-vindo ao TraderOS</div>
+        <div class="login-sub">Seu sistema operacional de performance, disciplina e evolução como trader.</div>
+        <button class="btn btn-primary" onclick="doLogin()">Criar conta</button>
+        <div style="height:10px"></div>
+        <button class="btn btn-ghost" onclick="doLogin()">Entrar</button>
+        <div class="divider">ou continue com</div>
+        <div class="social-row">
+          <button class="btn btn-outline social-btn" onclick="doLogin()">Google</button>
+          <button class="btn btn-outline social-btn" onclick="doLogin()">Apple</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ DASHBOARD ============ -->
+    <div class="screen" id="screen-dashboard">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar">
+        <div>
+          <div class="eyebrow">terminal do trader</div>
+          <h1>Olá, Marco</h1>
+        </div>
+        <div class="avatar-btn" onclick="goto('profile')">M</div>
+      </div>
+      <div class="content">
+        <span class="level-badge">🔥 Avançado — 128 dias operando</span>
+
+        <div class="balance-card" style="margin-top:14px;">
+          <div class="balance-label">Banca atual</div>
+          <div class="balance-value">R$ 47.382,90</div>
+          <div style="margin-top:6px;"><span class="pill green">▲ +8,4% este mês</span></div>
+          <svg viewBox="0 0 300 70" width="100%" height="60" style="margin-top:14px; overflow:visible;">
+            <defs>
+              <linearGradient id="eqfill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <polyline id="eqLine" points="0,50 25,46 50,52 75,38 100,42 125,30 150,34 175,20 200,26 225,14 250,18 275,8 300,12"
+              fill="none" stroke="#A78BFA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+              style="filter:drop-shadow(0 0 5px rgba(167,139,250,0.6));"/>
+            <polygon points="0,50 25,46 50,52 75,38 100,42 125,30 150,34 175,20 200,26 225,14 250,18 275,8 300,12 300,70 0,70" fill="url(#eqfill)"/>
+          </svg>
+          <div class="stat-grid">
+            <div class="stat-box"><div class="v">42</div><div class="l">operações</div></div>
+            <div class="stat-box"><div class="v" style="color:var(--green)">29</div><div class="l">wins</div></div>
+            <div class="stat-box"><div class="v" style="color:var(--red)">13</div><div class="l">loss</div></div>
+          </div>
+        </div>
+
+        <div class="section-title">Acesso rápido</div>
+        <div class="quick-grid">
+          <div class="quick-card" onclick="goto('coach')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" stroke-linecap="round"/></svg></div>
+            <div class="qt">IA Coach</div><div class="qs">3 novos insights</div>
+          </div>
+          <div class="quick-card" onclick="goto('journal')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg></div>
+            <div class="qt">Diário</div><div class="qs">Registrar operação</div>
+          </div>
+          <div class="quick-card" onclick="goto('ranking')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 01-12 0V4z"/></svg></div>
+            <div class="qt">Ranking</div><div class="qs">#14 este mês</div>
+          </div>
+          <div class="quick-card" onclick="goto('plan')">
+            <div class="qi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+            <div class="qt">Plano</div><div class="qs">2/5 operações hoje</div>
+          </div>
+        </div>
+
+        <div class="section-title">Últimas operações <span class="more" onclick="goto('journal')">ver diário</span></div>
+        <div class="card">
+          <div class="trade-row">
+            <div class="trade-left"><div class="trade-icon win">WIN</div><div><div class="trade-name">Rompimento</div><div class="trade-meta">09:42 · 3 contratos</div></div></div>
+            <div><div class="trade-result" style="color:var(--green)">+R$ 340</div><div class="trade-emo">😎</div></div>
+          </div>
+          <div class="trade-row">
+            <div class="trade-left"><div class="trade-icon loss">WDO</div><div><div class="trade-name">Reversão</div><div class="trade-meta">10:15 · 2 contratos</div></div></div>
+            <div><div class="trade-result" style="color:var(--red)">−R$ 180</div><div class="trade-emo">😰</div></div>
+          </div>
+          <div class="trade-row">
+            <div class="trade-left"><div class="trade-icon win">PETR4</div><div><div class="trade-name">Suporte/Resistência</div><div class="trade-meta">11:30 · 500 ações</div></div></div>
+            <div><div class="trade-result" style="color:var(--green)">+R$ 96</div><div class="trade-emo">😐</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="fab" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+      </div>
+      <div class="bottomnav" id="bottomnav"></div>
+    </div>
+
+    <!-- ============ JOURNAL ============ -->
+    <div class="screen" id="screen-journal">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div><div class="eyebrow">diário de operações</div><h1>Minhas Operações</h1></div><div class="avatar-btn" onclick="goto('profile')">M</div></div>
+      <div class="content">
+        <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:6px;">
+          <div class="room-chip sel">Todas</div>
+          <div class="room-chip">WIN</div>
+          <div class="room-chip">WDO</div>
+          <div class="room-chip">Ações</div>
+          <div class="room-chip">Opções</div>
+          <div class="room-chip">Cripto</div>
+        </div>
+
+        <div class="section-title">Hoje · 24 jul</div>
+        <div class="card">
+          <div class="trade-row"><div class="trade-left"><div class="trade-icon win">WIN</div><div><div class="trade-name">Rompimento</div><div class="trade-meta">09:42 · seguiu o plano</div></div></div><div><div class="trade-result" style="color:var(--green)">+R$ 340</div><div class="trade-emo">😎</div></div></div>
+          <div class="trade-row"><div class="trade-left"><div class="trade-icon loss">WDO</div><div><div class="trade-name">Reversão</div><div class="trade-meta">10:15 · saiu do plano</div></div></div><div><div class="trade-result" style="color:var(--red)">−R$ 180</div><div class="trade-emo">😰</div></div></div>
+        </div>
+
+        <div class="section-title">Ontem · 23 jul</div>
+        <div class="card">
+          <div class="trade-row"><div class="trade-left"><div class="trade-icon win">PETR4</div><div><div class="trade-name">Suporte/Resistência</div><div class="trade-meta">11:30 · seguiu o plano</div></div></div><div><div class="trade-result" style="color:var(--green)">+R$ 96</div><div class="trade-emo">😐</div></div></div>
+          <div class="trade-row"><div class="trade-left"><div class="trade-icon loss">BTC</div><div><div class="trade-name">Scalping</div><div class="trade-meta">14:02 · saiu do plano</div></div></div><div><div class="trade-result" style="color:var(--red)">−R$ 220</div><div class="trade-emo">😡</div></div></div>
+          <div class="trade-row"><div class="trade-left"><div class="trade-icon win">WIN</div><div><div class="trade-name">Rompimento</div><div class="trade-meta">15:40 · seguiu o plano</div></div></div><div><div class="trade-result" style="color:var(--green)">+R$ 410</div><div class="trade-emo">😎</div></div></div>
+        </div>
+
+        <div class="section-title">Importar da corretora</div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:13px; color:var(--muted); margin-bottom:12px; line-height:1.5;">Envie o relatório da sua corretora (CSV ou Excel) e o TraderOS organiza tudo automaticamente.</div>
+          <button class="btn btn-ghost">Importar relatório</button>
+        </div>
+      </div>
+      <div class="fab" onclick="openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+      </div>
+      <div class="bottomnav" id="bottomnav2"></div>
+    </div>
+
+    <!-- ============ CHARTS ============ -->
+    <div class="screen" id="screen-charts">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div><div class="eyebrow">análise de desempenho</div><h1>Gráficos</h1></div><div class="avatar-btn" onclick="goto('profile')">M</div></div>
+      <div class="content">
+
+        <div class="card chart-card">
+          <div class="chart-head"><h3>Evolução da banca</h3><span class="sub">30 dias</span></div>
+          <svg viewBox="0 0 300 90" width="100%" height="90">
+            <defs>
+              <linearGradient id="eqfill2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <polyline points="0,70 20,66 40,72 60,55 80,60 100,42 120,48 140,30 160,36 180,20 200,26 220,15 240,20 260,8 280,14 300,4"
+              fill="none" stroke="#A78BFA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(167,139,250,0.5));"/>
+            <polygon points="0,70 20,66 40,72 60,55 80,60 100,42 120,48 140,30 160,36 180,20 200,26 220,15 240,20 260,8 280,14 300,4 300,90 0,90" fill="url(#eqfill2)"/>
+          </svg>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head"><h3>Win × Loss</h3><span class="sub">69% acerto</span></div>
+          <div style="display:flex; align-items:center; gap:20px; margin-top:8px;">
+            <svg viewBox="0 0 100 100" width="90" height="90">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#1B1B27" stroke-width="12"/>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#2ED883" stroke-width="12" stroke-dasharray="173 251" stroke-linecap="round" transform="rotate(-90 50 50)"/>
+              <text x="50" y="56" text-anchor="middle" fill="#F4F4F7" font-family="JetBrains Mono" font-size="18" font-weight="600">69%</text>
+            </svg>
+            <div style="flex:1;">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;"><div style="width:9px;height:9px;border-radius:3px;background:var(--green)"></div><div style="font-size:12.5px;">29 wins</div></div>
+              <div style="display:flex; align-items:center; gap:8px;"><div style="width:9px;height:9px;border-radius:3px;background:#1B1B27; border:1px solid var(--stroke)"></div><div style="font-size:12.5px;">13 losses</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head"><h3>Melhor e pior horário</h3><span class="sub">assertividade</span></div>
+          <div class="barrow"><div class="lbl">08–10h</div><div class="bartrack"><div class="barfill" style="width:82%; background:var(--green);"></div></div><div class="val">82%</div></div>
+          <div class="barrow"><div class="lbl">10–12h</div><div class="bartrack"><div class="barfill" style="width:64%; background:var(--purple-2);"></div></div><div class="val">64%</div></div>
+          <div class="barrow"><div class="lbl">14–16h</div><div class="bartrack"><div class="barfill" style="width:38%; background:var(--red);"></div></div><div class="val">38%</div></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head"><h3>Desempenho por estratégia</h3><span class="sub">resultado no mês</span></div>
+          <div class="barrow"><div class="lbl">Rompimento</div><div class="bartrack"><div class="barfill" style="width:88%; background:var(--purple-2);"></div></div><div class="val">R$2.1k</div></div>
+          <div class="barrow"><div class="lbl">Suporte/Res.</div><div class="bartrack"><div class="barfill" style="width:56%; background:var(--purple-2);"></div></div><div class="val">R$980</div></div>
+          <div class="barrow"><div class="lbl">Reversão</div><div class="bartrack"><div class="barfill" style="width:20%; background:var(--red);"></div></div><div class="val">−R$310</div></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head"><h3>Mapa de calor</h3><span class="sub">últimas 4 semanas</span></div>
+          <div class="heatgrid" id="heatgrid"></div>
+        </div>
+      </div>
+      <div class="bottomnav" id="bottomnav3"></div>
+    </div>
+
+    <!-- ============ COACH ============ -->
+    <div class="screen" id="screen-coach">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div><div class="eyebrow">mentor pessoal</div><h1>IA Coach</h1></div><div class="avatar-btn" onclick="goto('profile')">M</div></div>
+      <div class="content" style="padding-bottom:130px;">
+        <div class="coach-avatar"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg></div>
+        <div style="text-align:center; font-size:11.5px; color:var(--muted); font-family:var(--font-mono); margin-top:10px; text-transform:uppercase; letter-spacing:0.5px;">analisando seu comportamento</div>
+
+        <div style="margin-top:22px;">
+          <div class="coach-msg">Bom dia, Marco. Analisei suas últimas 42 operações — aqui estão 3 pontos importantes:</div>
+          <div class="coach-msg">Você possui <b>72% de acerto</b> operando entre 08h e 10h, mas apenas 38% após as 14h.</div>
+          <div class="coach-msg">Depois de <b>duas perdas seguidas</b>, sua taxa de erro aumenta em 31%. Considere uma pausa após o segundo loss.</div>
+          <div class="coach-msg">Sua estratégia de <b>rompimento</b> teve o melhor desempenho do mês. As operações de reversão concentram a maior parte das perdas.</div>
+          <div class="coach-msg">Em 6 operações você <b>não respeitou o stop</b> definido — todas resultaram em perda maior que a planejada.</div>
+        </div>
+      </div>
+      <div class="coach-input-bar">
+        <input type="text" placeholder="Pergunte algo ao seu mentor...">
+        <div class="coach-send"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+      </div>
+      <div class="bottomnav" id="bottomnav4"></div>
+    </div>
+
+    <!-- ============ COMMUNITY ============ -->
+    <div class="screen" id="screen-community">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div><div class="eyebrow">rede de traders</div><h1>Comunidade</h1></div><div class="avatar-btn" onclick="goto('profile')">M</div></div>
+      <div class="content">
+        <div class="rooms-row">
+          <div class="room-chip sel">Todas as salas</div>
+          <div class="room-chip">WIN</div>
+          <div class="room-chip">WDO</div>
+          <div class="room-chip">Opções</div>
+          <div class="room-chip">Ações</div>
+          <div class="room-chip">Cripto</div>
+          <div class="room-chip">Scalping</div>
+        </div>
+
+        <div class="card post-card" style="margin-top:14px;">
+          <div class="post-head"><div class="post-av">L</div><div><div class="post-name">Luiza Ferraz</div><div class="post-time">sala WIN · há 24 min</div></div></div>
+          <div class="post-img"></div>
+          <div class="post-caption">Rompimento limpo na abertura, respeitando a região de acumulação. Stop curto, risco controlado.</div>
+          <div class="post-actions">
+            <div class="a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg> 128</div>
+            <div class="a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-8.5 8.5 8.38 8.38 0 01-4-1L3 20l1-5.5a8.38 8.38 0 011-4A8.38 8.38 0 0112.5 3 8.38 8.38 0 0121 11.5z"/></svg> 32</div>
+            <div class="a" style="margin-left:auto;"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg></div>
+          </div>
+        </div>
+
+        <div class="card post-card" style="margin-top:12px;">
+          <div class="post-head"><div class="post-av">R</div><div><div class="post-name">Rafael Prado</div><div class="post-time">sala Opções · há 1h</div></div></div>
+          <div class="post-img"></div>
+          <div class="post-caption">Trava de alta em PETR4 aproveitando o IV baixo. Compartilhando a análise completa nos comentários.</div>
+          <div class="post-actions">
+            <div class="a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z"/></svg> 96</div>
+            <div class="a"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 01-8.5 8.5 8.38 8.38 0 01-4-1L3 20l1-5.5a8.38 8.38 0 011-4A8.38 8.38 0 0112.5 3 8.38 8.38 0 0121 11.5z"/></svg> 18</div>
+            <div class="a" style="margin-left:auto;"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottomnav" id="bottomnav5"></div>
+    </div>
+
+    <!-- ============ RANKING ============ -->
+    <div class="screen" id="screen-ranking">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div class="back-row" onclick="goto('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><h1 style="font-size:18px;">Ranking Mensal</h1></div></div>
+      <div class="content">
+        <div class="rank-tabs">
+          <div class="rank-tab sel">🏆 Melhor Trader</div>
+          <div class="rank-tab">🎯 Precisão</div>
+          <div class="rank-tab">🛡 Gestão de Risco</div>
+          <div class="rank-tab">🔥 Evolução</div>
+        </div>
+
+        <div class="podium">
+          <div class="pod-col second"><div class="pod-avatar">JV</div><div style="font-size:11.5px; font-weight:600;">João V.</div><div style="font-size:10px; color:var(--muted); font-family:var(--font-mono);">+18,2%</div><div class="pod-bar"></div></div>
+          <div class="pod-col first"><div class="pod-avatar">🥇</div><div style="font-size:12.5px; font-weight:700;">Camila R.</div><div style="font-size:10.5px; color:var(--amber); font-family:var(--font-mono);">+24,6%</div><div class="pod-bar"></div></div>
+          <div class="pod-col third"><div class="pod-avatar">TS</div><div style="font-size:11.5px; font-weight:600;">Tiago S.</div><div style="font-size:10px; color:var(--muted); font-family:var(--font-mono);">+15,9%</div><div class="pod-bar"></div></div>
+        </div>
+
+        <div class="section-title">Classificação geral</div>
+        <div class="card">
+          <div class="rank-row"><div class="rank-pos">4</div><div class="rank-av">BP</div><div style="flex:1;"><div style="font-weight:600; font-size:13.5px;">Beatriz P.</div><div style="font-size:11px; color:var(--muted);">Consistência alta</div></div><div class="num" style="color:var(--green)">+13,4%</div></div>
+          <div class="rank-row"><div class="rank-pos">5</div><div class="rank-av">GM</div><div style="flex:1;"><div style="font-weight:600; font-size:13.5px;">Gustavo M.</div><div style="font-size:11px; color:var(--muted);">Disciplina exemplar</div></div><div class="num" style="color:var(--green)">+11,8%</div></div>
+          <div class="rank-row" style="background:rgba(139,92,246,0.06); border-radius:10px; padding-left:6px;"><div class="rank-pos">14</div><div class="rank-av" style="border:1px solid var(--purple);">M</div><div style="flex:1;"><div style="font-weight:600; font-size:13.5px; color:var(--purple-2);">Você</div><div style="font-size:11px; color:var(--muted);">Sua posição atual</div></div><div class="num" style="color:var(--green)">+8,4%</div></div>
+        </div>
+      </div>
+      <div class="bottomnav" id="bottomnav6"></div>
+    </div>
+
+    <!-- ============ PLAN ============ -->
+    <div class="screen" id="screen-plan">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div class="back-row" onclick="goto('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><h1 style="font-size:18px;">Plano de Trading</h1></div></div>
+      <div class="content">
+        <div class="card">
+          <div class="rule-row"><div class="rule-label">Meta diária</div><div class="rule-value" style="color:var(--green)">R$ 300</div></div>
+          <div class="rule-row"><div class="rule-label">Limite de perda diário</div><div class="rule-value" style="color:var(--red)">R$ 200</div></div>
+          <div class="rule-row"><div class="rule-label">Máximo de operações</div><div class="rule-value">5</div></div>
+          <div class="rule-row"><div class="rule-label">Não operar após</div><div class="rule-value">15:00</div></div>
+        </div>
+
+        <div class="alert-banner">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+          <p><b>Você está saindo do seu plano operacional.</b> Já são 5 operações hoje — seu limite diário foi atingido.</p>
+        </div>
+
+        <div class="section-title">Editar regras</div>
+        <div class="card">
+          <div class="field"><label class="field-label">Meta diária (R$)</label><input type="text" value="300"></div>
+          <div class="field"><label class="field-label">Limite de perda (R$)</label><input type="text" value="200"></div>
+          <div class="row2">
+            <div class="field"><label class="field-label">Máx. operações</label><input type="text" value="5"></div>
+            <div class="field"><label class="field-label">Não operar após</label><input type="text" value="15:00"></div>
+          </div>
+          <button class="btn btn-primary">Salvar plano</button>
+        </div>
+      </div>
+      <div class="bottomnav" id="bottomnav7"></div>
+    </div>
+
+    <!-- ============ PROFILE ============ -->
+    <div class="screen" id="screen-profile">
+      <div class="statusbar"><span>9:41</span><div class="icons">●●●</div></div>
+      <div class="topbar"><div class="back-row" onclick="goto('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg><h1 style="font-size:18px;">Perfil</h1></div></div>
+      <div class="content">
+        <div class="profile-head">
+          <div class="profile-av">M</div>
+          <div class="profile-name">Marco Antunes</div>
+          <div style="margin-top:6px;"><span class="level-badge">🔥 Avançado</span></div>
+        </div>
+
+        <div class="stat-grid" style="margin-top:16px; grid-template-columns:repeat(4,1fr);">
+          <div class="stat-box"><div class="v">128</div><div class="l">dias</div></div>
+          <div class="stat-box"><div class="v">312</div><div class="l">operações</div></div>
+          <div class="stat-box"><div class="v" style="color:var(--green)">69%</div><div class="l">acerto</div></div>
+          <div class="stat-box"><div class="v" style="color:var(--purple-2)">Romp.</div><div class="l">melhor</div></div>
+        </div>
+
+        <div class="section-title">Conquistas</div>
+        <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;">
+          <span class="pill amber">🏆 30 dias de disciplina</span>
+          <span class="pill purple">🎯 Meta cumprida</span>
+          <span class="pill green">📈 Evolução positiva</span>
+        </div>
+
+        <div class="upgrade-card">
+          <div style="font-family:var(--font-display); font-weight:600; font-size:15px;">TraderOS Premium</div>
+          <div style="font-size:12.5px; color:var(--muted); margin-top:6px; line-height:1.5;">IA Coach ilimitada, importação automática da corretora, gráficos avançados e ranking completo.</div>
+          <button class="btn btn-primary" style="margin-top:14px;">Assinar Premium</button>
+        </div>
+
+        <div class="section-title">Configurações</div>
+        <div class="card">
+          <div class="list-item"><div class="li-l"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Editar perfil</div><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+          <div class="list-item"><div class="li-l"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.7 1.7 0 00.33 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.33 1.7 1.7 0 00-1 1.55V21a2 2 0 01-4 0v-.09A1.7 1.7 0 009 19.4a1.7 1.7 0 00-1.87.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.33-1.87 1.7 1.7 0 00-1.55-1H3a2 2 0 010-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.33-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.33H9a1.7 1.7 0 001-1.55V3a2 2 0 014 0v.09a1.7 1.7 0 001 1.55 1.7 1.7 0 001.87-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.33 1.87V9a1.7 1.7 0 001.55 1H21a2 2 0 010 4h-.09a1.7 1.7 0 00-1.55 1z"/></svg>Privacidade do perfil</div><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+          <div class="list-item" onclick="goto('plan')"><div class="li-l"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Meu plano de trading</div><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+          <div class="list-item"><div class="li-l"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M18.36 6.64a9 9 0 11-12.73 0"/><path d="M12 2v10"/></svg>Sair da conta</div></div>
+        </div>
+      </div>
+      <div class="bottomnav" id="bottomnav8"></div>
+    </div>
+
+    <!-- ============ NEW TRADE MODAL ============ -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModalBg(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Nova operação</div>
+
+        <div class="field"><label class="field-label">Ativo</label><input type="text" placeholder="WIN, WDO, PETR4, BTC..."></div>
+        <div class="field">
+          <label class="field-label">Tipo</label>
+          <div class="toggle-row">
+            <div class="toggle-opt sel" onclick="selToggle(this)">Compra</div>
+            <div class="toggle-opt" onclick="selToggle(this)">Venda</div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label class="field-label">Entrada</label><input type="text" placeholder="0,00"></div>
+          <div class="field"><label class="field-label">Saída</label><input type="text" placeholder="0,00"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label class="field-label">Stop</label><input type="text" placeholder="0,00"></div>
+          <div class="field"><label class="field-label">Gain</label><input type="text" placeholder="0,00"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label class="field-label">Contratos/lotes</label><input type="text" placeholder="0"></div>
+          <div class="field"><label class="field-label">Resultado (R$)</label><input type="text" placeholder="0,00"></div>
+        </div>
+        <div class="field"><label class="field-label">Estratégia</label><input type="text" placeholder="Rompimento, reversão..."></div>
+        <div class="field"><label class="field-label">Observação</label><textarea rows="2" placeholder="O que aconteceu nessa operação?"></textarea></div>
+
+        <div class="field">
+          <label class="field-label">Estado emocional — antes</label>
+          <div class="emo-row">
+            <div class="emo-opt sel" onclick="selEmo(this)">😎</div>
+            <div class="emo-opt" onclick="selEmo(this)">😐</div>
+            <div class="emo-opt" onclick="selEmo(this)">😰</div>
+            <div class="emo-opt" onclick="selEmo(this)">😡</div>
+            <div class="emo-opt" onclick="selEmo(this)">😴</div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">Segui meu plano?</label>
+          <div class="toggle-row">
+            <div class="toggle-opt sel" onclick="selToggle(this)">Sim</div>
+            <div class="toggle-opt" onclick="selToggle(this)">Não</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="closeModal()">Salvar operação</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const navItems = [
+  {key:'dashboard', label:'Início', icon:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'},
+  {key:'journal', label:'Diário', icon:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>'},
+  {key:'charts', label:'Gráficos', icon:'<path d="M4 20V10M11 20V4M18 20v-7"/>'},
+  {key:'coach', label:'Coach', icon:'<path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>'},
+  {key:'community', label:'Comunidade', icon:'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>'}
+];
+function buildNav(activeKey){
+  return navItems.map(it => `
+    <div class="navitem ${it.key===activeKey?'on':''}" onclick="goto('${it.key}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg>
+      <span>${it.label}</span>
+    </div>`).join('');
+}
+['bottomnav','bottomnav2','bottomnav3','bottomnav4','bottomnav5','bottomnav6','bottomnav7','bottomnav8'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.innerHTML = buildNav('');
+});
+
+function refreshNavs(activeKey){
+  const map = {dashboard:'bottomnav', journal:'bottomnav2', charts:'bottomnav3', coach:'bottomnav4', community:'bottomnav5', ranking:'bottomnav6', plan:'bottomnav7', profile:'bottomnav8'};
+  Object.values(map).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = buildNav(activeKey);
+  });
+}
+refreshNavs('dashboard');
+
+function goto(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const target = document.getElementById('screen-'+screen);
+  if(target) target.classList.add('active');
+  if(['dashboard','journal','charts','coach','community'].includes(screen)) refreshNavs(screen);
+  else refreshNavs('');
+}
+function doLogin(){ goto('dashboard'); }
+
+function openModal(){ document.getElementById('modalOverlay').classList.add('active'); }
+function closeModal(){ document.getElementById('modalOverlay').classList.remove('active'); }
+function closeModalBg(e){ if(e.target.id==='modalOverlay') closeModal(); }
+function selToggle(el){ el.parentNode.querySelectorAll('.toggle-opt').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); }
+function selEmo(el){ el.parentNode.querySelectorAll('.emo-opt').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); }
+
+// heatmap generation
+const heat = document.getElementById('heatgrid');
+const heatData = [1,1,0.4,-0.6,1,0.2,-1, -0.3,1,1,0.6,-0.4,1,1, 1,-0.7,0.3,1,1,-0.2,1, 0.5,1,-1,1,0.4,1,-0.5];
+heatData.forEach(v=>{
+  const cell = document.createElement('div');
+  cell.className='heatcell';
+  if(v===0){ cell.style.background='#1B1B27'; }
+  else if(v>0){ cell.style.background=`rgba(46,216,131,${0.15+Math.min(v,1)*0.65})`; }
+  else { cell.style.background=`rgba(241,79,90,${0.15+Math.min(-v,1)*0.65})`; }
+  heat.appendChild(cell);
+});
+
+// equity line draw-in animation
+window.addEventListener('load', ()=>{
+  const line = document.getElementById('eqLine');
+  if(line){
+    const len = line.getTotalLength();
+    line.style.strokeDasharray = len;
+    line.style.strokeDashoffset = len;
+    line.getBoundingClientRect();
+    line.style.transition = 'stroke-dashoffset 1.6s cubic-bezier(.4,0,.2,1)';
+    line.style.strokeDashoffset = '0';
+  }
+});
+</script>
+</body>
+</html>
